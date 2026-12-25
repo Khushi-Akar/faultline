@@ -1,0 +1,6 @@
+.env
+evaluation/snapshots/
+evaluation/results/
+__pycache__/
+node_modules/
+.next/
