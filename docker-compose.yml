@@ -41,5 +41,23 @@ services:
     depends_on:
       - payment-provider
 
+  order:
+    build:
+      context: ./services
+      dockerfile: order/Dockerfile
+    environment:
+      PGHOST: postgres
+      PGUSER: ${POSTGRES_USER}
+      PGPASSWORD: ${POSTGRES_PASSWORD}
+      PGDATABASE: ${POSTGRES_DB}
+      PGCONNECT_TIMEOUT: "3"
+    ports:
+      - "127.0.0.1:8000:8000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      payment:
+        condition: service_started
+
 volumes:
   pgdata:
