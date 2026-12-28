@@ -23,5 +23,23 @@ services:
       timeout: 3s
       retries: 10
 
+  payment-provider:
+    build: ./services/providers
+    command: uvicorn payment_provider:app --host 0.0.0.0 --port 8001
+    networks:
+      default:
+        aliases: [payment-link]
+
+  payment:
+    build:
+      context: ./services
+      dockerfile: payment/Dockerfile
+    volumes:
+      - ./runtime:/app/runtime:ro
+    ports:
+      - "127.0.0.1:8002:8000"
+    depends_on:
+      - payment-provider
+
 volumes:
   pgdata:
