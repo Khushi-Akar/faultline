@@ -30,6 +30,12 @@ services:
       default:
         aliases: [payment-link]
 
+  notification-provider:
+    build: ./services/providers
+    command: uvicorn notification_provider:app --host 0.0.0.0 --port 8003 --no-access-log
+    ports:
+      - "127.0.0.1:8003:8003"
+
   payment:
     build:
       context: ./services
@@ -56,7 +62,19 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
+      redis:
+        condition: service_healthy
       payment:
+        condition: service_started
+
+  notification:
+    build:
+      context: ./services
+      dockerfile: notification/Dockerfile
+    depends_on:
+      redis:
+        condition: service_healthy
+      notification-provider:
         condition: service_started
 
 volumes:

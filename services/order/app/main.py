@@ -1,13 +1,17 @@
+import logging
 from contextlib import asynccontextmanager
 from uuid import uuid4
 
 import httpx
 import psycopg
+import redis
 from fastapi import FastAPI, HTTPException
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 
-from app import db, payment_client
+from app import db, events, payment_client
+
+log = logging.getLogger("uvicorn.error")
 
 @asynccontextmanager
 async def lifespan(app):
@@ -37,4 +41,8 @@ def create(body: Order):
         db.set_status(order_id, "failed")
         raise HTTPException(status_code=502, detail="payment failed")
     db.set_status(order_id, "paid")
+    try:
+        events.publish(str(order_id), body.amount)
+    except redis.RedisError as error:
+        log.error("event not published order_id=%s error=%s", order_id, error)
     return {"order_id": order_id, "status": "paid"}
