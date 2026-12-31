@@ -1,5 +1,8 @@
 name: faultline
 
+x-otel: &otel
+  OTEL_EXPORTER_OTLP_ENDPOINT: http://otel-collector:4318
+
 services:
   postgres:
     image: postgres:17-alpine
@@ -40,6 +43,9 @@ services:
     build:
       context: ./services
       dockerfile: payment/Dockerfile
+    environment:
+      <<: *otel
+      OTEL_SERVICE_NAME: payment
     volumes:
       - ./runtime:/app/runtime:ro
     ports:
@@ -52,6 +58,8 @@ services:
       context: ./services
       dockerfile: order/Dockerfile
     environment:
+      <<: *otel
+      OTEL_SERVICE_NAME: order
       PGHOST: postgres
       PGUSER: ${POSTGRES_USER}
       PGPASSWORD: ${POSTGRES_PASSWORD}
@@ -71,6 +79,9 @@ services:
     build:
       context: ./services
       dockerfile: notification/Dockerfile
+    environment:
+      <<: *otel
+      OTEL_SERVICE_NAME: notification
     depends_on:
       redis:
         condition: service_healthy
@@ -84,5 +95,33 @@ services:
     depends_on:
       - order
 
+  otel-collector:
+    image: otel/opentelemetry-collector-contrib:0.131.0
+    command: ["--config=/etc/otel/config.yaml"]
+    volumes:
+      - ./observability/otel-collector.yaml:/etc/otel/config.yaml:ro
+    depends_on:
+      - loki
+
+  loki:
+    image: grafana/loki:3.5.0
+    command: ["-config.file=/etc/loki/loki.yaml"]
+    volumes:
+      - ./observability/loki.yaml:/etc/loki/loki.yaml:ro
+      - lokidata:/loki
+
+  grafana:
+    image: grafana/grafana:12.0.0
+    environment:
+      GF_AUTH_ANONYMOUS_ENABLED: "true"
+      GF_AUTH_ANONYMOUS_ORG_ROLE: Admin
+    volumes:
+      - ./observability/grafana-datasources.yaml:/etc/grafana/provisioning/datasources/datasources.yaml:ro
+    ports:
+      - "127.0.0.1:3000:3000"
+    depends_on:
+      - loki
+
 volumes:
   pgdata:
+  lokidata:

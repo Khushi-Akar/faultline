@@ -10,7 +10,9 @@ from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 
 from app import db, events, payment_client
+from common.telemetry import setup_logging
 
+setup_logging()
 log = logging.getLogger("uvicorn.error")
 
 @asynccontextmanager
@@ -25,6 +27,7 @@ class Order(BaseModel):
 
 @app.exception_handler(psycopg.Error)
 def database_error(request, exc):
+    log.error("database error: %s", exc)
     return JSONResponse(status_code=503, content={"detail": "database error"})
 
 @app.get("/health")
@@ -37,7 +40,8 @@ def create(body: Order):
     db.create_order(order_id, body.amount)
     try:
         payment_client.charge(str(order_id), body.amount)
-    except httpx.HTTPError:
+    except httpx.HTTPError as error:
+        log.error("payment failed order_id=%s error=%r", order_id, error)
         db.set_status(order_id, "failed")
         raise HTTPException(status_code=502, detail="payment failed")
     db.set_status(order_id, "paid")
@@ -45,4 +49,5 @@ def create(body: Order):
         events.publish(str(order_id), body.amount)
     except redis.RedisError as error:
         log.error("event not published order_id=%s error=%s", order_id, error)
+    log.info("order paid order_id=%s", order_id)
     return {"order_id": order_id, "status": "paid"}
