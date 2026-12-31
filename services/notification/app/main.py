@@ -4,6 +4,9 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 
 from app import consumer
+from common.telemetry import setup_logging
+
+setup_logging()
 
 @asynccontextmanager
 async def lifespan(app):
