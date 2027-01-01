@@ -1,0 +1,25 @@
+# Starting thresholds. We tune them on development runs, then freeze them.
+groups:
+  - name: faultline
+    rules:
+      - alert: HighErrorRate
+        expr: |
+          sum by (service_name) (rate(http_request_duration_seconds_count{status=~"5.."}[1m]))
+            / sum by (service_name) (rate(http_request_duration_seconds_count[1m])) > 0.05
+        for: 30s
+
+      - alert: HighLatency
+        expr: |
+          histogram_quantile(0.95,
+            sum by (le, service_name) (rate(http_request_duration_seconds_bucket[1m]))) > 2
+        for: 30s
+
+      - alert: ConsumerLag
+        expr: max by (service_name) (notification_consumer_lag) > 20
+        for: 30s
+
+      - alert: NotificationSendFailureRate
+        expr: |
+          sum by (service_name) (rate(notification_send_failures_total[1m]))
+            / sum by (service_name) (rate(notification_send_attempts_total[1m])) > 0.05
+        for: 30s

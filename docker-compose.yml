@@ -124,9 +124,15 @@ services:
     image: prom/prometheus:v3.4.0
     volumes:
       - ./observability/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./observability/alert-rules.yml:/etc/prometheus/alert-rules.yml:ro
       - promdata:/prometheus
     ports:
       - "127.0.0.1:9090:9090"
+
+  alertmanager:
+    image: prom/alertmanager:v0.28.1
+    volumes:
+      - ./observability/alertmanager.yml:/etc/alertmanager/alertmanager.yml:ro
 
   grafana:
     image: grafana/grafana:12.0.0
@@ -142,8 +148,36 @@ services:
       - prometheus
       - tempo
 
+  control-db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: faultline
+      POSTGRES_PASSWORD: ${CONTROL_DB_PASSWORD}
+      POSTGRES_DB: faultline
+    volumes:
+      - controldata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U faultline -d faultline"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  api:
+    build: ./control
+    environment:
+      PGHOST: control-db
+      PGUSER: faultline
+      PGPASSWORD: ${CONTROL_DB_PASSWORD}
+      PGDATABASE: faultline
+    ports:
+      - "127.0.0.1:8010:8000"
+    depends_on:
+      control-db:
+        condition: service_healthy
+
 volumes:
   pgdata:
   lokidata:
   promdata:
   tempodata:
+  controldata:
