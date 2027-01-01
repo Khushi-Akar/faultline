@@ -103,6 +103,7 @@ services:
       - ./observability/otel-collector.yaml:/etc/otel/config.yaml:ro
     depends_on:
       - loki
+      - tempo
 
   loki:
     image: grafana/loki:3.5.0
@@ -110,6 +111,14 @@ services:
     volumes:
       - ./observability/loki.yaml:/etc/loki/loki.yaml:ro
       - lokidata:/loki
+
+  tempo:
+    image: grafana/tempo:2.7.2
+    user: "0"  # avoids a volume permission error; local use only
+    command: ["-config.file=/etc/tempo.yaml"]
+    volumes:
+      - ./observability/tempo.yaml:/etc/tempo.yaml:ro
+      - tempodata:/var/tempo
 
   prometheus:
     image: prom/prometheus:v3.4.0
@@ -131,8 +140,10 @@ services:
     depends_on:
       - loki
       - prometheus
+      - tempo
 
 volumes:
   pgdata:
   lokidata:
   promdata:
+  tempodata:

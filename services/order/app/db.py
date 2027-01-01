@@ -1,8 +1,15 @@
 import psycopg
+from opentelemetry import trace
+
+tracer = trace.get_tracer("faultline")
 
 def run(sql, params=None):
-    with psycopg.connect() as conn:
-        conn.execute(sql, params)
+    # the span covers connecting too, so a stopped database shows up in traces
+    with tracer.start_as_current_span("postgres " + sql.split()[0],
+                                      kind=trace.SpanKind.CLIENT,
+                                      attributes={"db.system": "postgresql"}):
+        with psycopg.connect() as conn:
+            conn.execute(sql, params)
 
 def init_db():
     run("""CREATE TABLE IF NOT EXISTS orders (
