@@ -10,9 +10,9 @@ from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 
 from app import db, events, payment_client
-from common.telemetry import setup_logging
+from common.telemetry import record_requests, setup_telemetry
 
-setup_logging()
+setup_telemetry()
 log = logging.getLogger("uvicorn.error")
 
 @asynccontextmanager
@@ -21,6 +21,7 @@ async def lifespan(app):
     yield
 
 app = FastAPI(lifespan=lifespan)
+record_requests(app)
 
 class Order(BaseModel):
     amount: int = Field(gt=0)

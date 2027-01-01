@@ -4,7 +4,7 @@ import time
 import httpx
 import redis
 
-from app import provider_client
+from app import metrics, provider_client
 
 log = logging.getLogger("uvicorn.error")
 STREAM, GROUP, NAME = "orders", "notifiers", "notifier-1"
@@ -24,14 +24,17 @@ def read(start):
 
 def handle(message_id, data):
     if data:
+        metrics.attempts.add(1)
         try:
             provider_client.send(data["order_id"])
             log.info("notification sent order_id=%s", data["order_id"])
         except httpx.HTTPError as error:
+            metrics.failures.add(1)
             log.error("notification failed order_id=%s error=%s", data["order_id"], error)
     client.xack(STREAM, GROUP, message_id)
 
 def run():
+    metrics.start(client, STREAM, GROUP)
     while True:
         try:
             ensure_group()
