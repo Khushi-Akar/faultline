@@ -3,10 +3,11 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 
-from app import consumer
-from common.telemetry import setup_logging
+from common.telemetry import setup_telemetry
 
-setup_logging()
+setup_telemetry()
+
+from app import consumer  # imported after setup so its metrics are exported
 
 @asynccontextmanager
 async def lifespan(app):
