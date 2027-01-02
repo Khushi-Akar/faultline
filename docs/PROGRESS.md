@@ -6,3 +6,5 @@
 
 \- Next: step 10, failure injector and ground truth
 
+
+- Step 10: all six failures raised alerts. bad_config opened no incident in one run (cause unknown) and did on retry.

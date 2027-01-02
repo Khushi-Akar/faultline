@@ -14,3 +14,11 @@ CREATE TABLE IF NOT EXISTS incident_events (
     detail text NOT NULL,
     time timestamptz NOT NULL DEFAULT now()
 );
+
+CREATE TABLE IF NOT EXISTS changes (
+    id serial PRIMARY KEY,
+    service text NOT NULL,
+    old_value text NOT NULL,
+    new_value text NOT NULL,
+    time timestamptz NOT NULL DEFAULT now()
+);
