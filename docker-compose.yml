@@ -225,6 +225,19 @@ services:
     <<: *harness
     entrypoint: ["python", "-m", "evaluation.scorer"]
 
+  agent:  # read-only towards the shop: no Docker socket, no access to truth-db
+    build: ./control
+    command: ["python", "-m", "agent.show"]
+    profiles: [tools]
+    environment:
+      PGHOST: control-db
+      PGUSER: faultline
+      PGPASSWORD: ${CONTROL_DB_PASSWORD}
+      PGDATABASE: faultline
+    depends_on:
+      control-db:
+        condition: service_healthy
+
 networks:
   default:
   private:

@@ -37,3 +37,19 @@ CREATE TABLE IF NOT EXISTS reports (
     tokens integer NOT NULL,
     created_at timestamptz NOT NULL DEFAULT now()
 );
+
+CREATE TABLE IF NOT EXISTS snapshots (
+    incident_id integer PRIMARY KEY REFERENCES incidents (id),
+    data jsonb NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS evidence (
+    id serial PRIMARY KEY,
+    incident_id integer NOT NULL REFERENCES incidents (id),
+    ref text NOT NULL,
+    source text NOT NULL,
+    query jsonb NOT NULL,
+    result jsonb NOT NULL,
+    time timestamptz NOT NULL DEFAULT now(),
+    UNIQUE (incident_id, ref)
+);
