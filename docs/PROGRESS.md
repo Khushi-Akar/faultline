@@ -14,3 +14,5 @@
 - Step 12: five read-only tools and data snapshot, checked on a payment_down failure.
 
 - Step 13: LangGraph agent works. First real investigation (payment stopped) was correct.
+
+- Step 14: baseline added. Dev runs 2027-01-02: agent 6/8, baseline 6/8. Tuning runs, not final results.

@@ -53,3 +53,6 @@ CREATE TABLE IF NOT EXISTS evidence (
     time timestamptz NOT NULL DEFAULT now(),
     UNIQUE (incident_id, ref)
 );
+
+ALTER TABLE reports ADD COLUMN IF NOT EXISTS kind text NOT NULL DEFAULT 'agent';
+ALTER TABLE reports ADD COLUMN IF NOT EXISTS seconds integer;

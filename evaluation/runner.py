@@ -55,7 +55,7 @@ def run_one(failure, report_timeout):
     new = wait_for(lambda: [i for i in get(f"{API}/incidents") if i["id"] > last_id],
                    DETECT_TIMEOUT)
     result = {"truth_run_id": run_id, "detected": bool(new), "incident_id": None,
-              "detection_seconds": None, "report": None, "report_seconds": None}
+              "detection_seconds": None, "report": None, "baseline_report": None, "report_seconds": None}
     if new:
         result["incident_id"] = new[-1]["id"]
         result["detection_seconds"] = round(time.monotonic() - injected)
@@ -64,6 +64,7 @@ def run_one(failure, report_timeout):
             result["report"] = wait_for(lambda: get(url)["report"], report_timeout)
             if result["report"]:
                 result["report_seconds"] = round(time.monotonic() - injected)
+            result["baseline_report"] = wait_for(lambda: get(url)["baseline"], report_timeout)
     return result
 
 

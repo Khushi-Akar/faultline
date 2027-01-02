@@ -35,12 +35,18 @@ def main():
 
     totals = defaultdict(Counter)
     for row in json.loads(path.read_text()):
-        for name, value in score(row).items():
-            totals[row["failure"]][name] += value
+        for who, key in (("agent", "report"), ("baseline", "baseline_report")):
+            report = row.get(key)
+            counts = totals[row["failure"], who]
+            for name, value in score({**row, "report": report}).items():
+                counts[name] += value
+            if report:
+                counts["tokens"] += report["tokens"]
+                counts["seconds"] += report.get("seconds") or 0
 
-    print(f"results: {path.name} (counts, not percentages)")
-    for failure, counts in totals.items():
-        print(f"{failure:22}" + "  ".join(f"{k}={v}" for k, v in counts.items()))
+    print(f"results: {path.name} (counts, not percentages; tokens and seconds are totals)")
+    for (failure, who), counts in totals.items():
+        print(f"{failure:20}{who:10}" + "  ".join(f"{k}={v}" for k, v in counts.items()))
 
 
 if __name__ == "__main__":

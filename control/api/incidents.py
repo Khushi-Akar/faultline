@@ -21,9 +21,10 @@ def get_incident(incident_id: int):
         incident["timeline"] = conn.execute(
             "SELECT type, detail, time FROM incident_events WHERE incident_id = %s ORDER BY id",
             (incident_id,)).fetchall()
-        incident["report"] = conn.execute(
-            "SELECT * FROM reports WHERE incident_id = %s ORDER BY version DESC LIMIT 1",
-            (incident_id,)).fetchone()
+        for key, kind in (("report", "agent"), ("baseline", "baseline")):
+            incident[key] = conn.execute(
+                """SELECT * FROM reports WHERE incident_id = %s AND kind = %s
+                   ORDER BY version DESC LIMIT 1""", (incident_id, kind)).fetchone()
     return incident
 
 
