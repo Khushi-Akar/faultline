@@ -12,3 +12,5 @@
 - Step 11: runner and scorer built. Dev runs on 2027-01-02: 8 of 8 detected in 50-55 s. The 2 missing-evidence dev runs were skipped.
 
 - Step 12: five read-only tools and data snapshot, checked on a payment_down failure.
+
+- Step 13: LangGraph agent works. First real investigation (payment stopped) was correct.
