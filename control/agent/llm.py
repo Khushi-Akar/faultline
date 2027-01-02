@@ -5,7 +5,7 @@ import time
 import httpx
 
 MODEL = os.getenv("MODEL", "gemini-3.5-flash-lite")
-SECONDS_BETWEEN_CALLS = float(os.getenv("SECONDS_BETWEEN_CALLS", "13"))  # free tier: 5 a minute
+SECONDS_BETWEEN_CALLS = float(os.getenv("SECONDS_BETWEEN_CALLS", "5"))  # Flash-Lite free tier: 15 a minute
 URL = "https://generativelanguage.googleapis.com/v1beta/models/{}:generateContent"
 _last_call = 0.0
 
