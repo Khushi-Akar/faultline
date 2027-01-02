@@ -10,6 +10,7 @@ from app import metrics, provider_client
 log = logging.getLogger("uvicorn.error")
 tracer = trace.get_tracer("faultline")
 STREAM, GROUP, NAME = "orders", "notifiers", "notifier-1"
+settings = {"delay_seconds": 0.0}  # kept in memory, so a restart restores it
 client = redis.Redis(host="redis", decode_responses=True,
                      socket_timeout=5, socket_connect_timeout=2)
 
@@ -30,6 +31,7 @@ def handle(message_id, data):
         with tracer.start_as_current_span("notification.process",
                                           context=propagate.extract(data),
                                           kind=trace.SpanKind.CONSUMER) as span:
+            time.sleep(settings["delay_seconds"])
             metrics.attempts.add(1)
             try:
                 provider_client.send(data["order_id"])

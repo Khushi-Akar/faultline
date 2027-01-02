@@ -29,9 +29,14 @@ services:
   payment-provider:
     build: ./services/providers
     command: uvicorn payment_provider:app --host 0.0.0.0 --port 8001
-    networks:
-      default:
-        aliases: [payment-link]
+
+  payment-link:
+    image: ghcr.io/shopify/toxiproxy:2.12.0
+    command: ["-host=0.0.0.0", "-config=/config/link.json"]
+    volumes:
+      - ./runtime/link.json:/config/link.json:ro
+    depends_on:
+      - payment-provider
 
   notification-provider:
     build: ./services/providers
@@ -51,7 +56,7 @@ services:
     ports:
       - "127.0.0.1:8002:8000"
     depends_on:
-      - payment-provider
+      - payment-link
       - otel-collector
 
   order:
@@ -93,6 +98,8 @@ services:
     build: ./loadgen
     environment:
       RATE: "2"
+    volumes:
+      - ./runtime:/app/runtime:ro
     depends_on:
       - order
 
@@ -175,9 +182,47 @@ services:
       control-db:
         condition: service_healthy
 
+  truth-db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: harness
+      POSTGRES_PASSWORD: ${TRUTH_DB_PASSWORD}
+      POSTGRES_DB: truth
+    volumes:
+      - truthdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U harness -d truth"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    networks: [private]
+
+  injector:
+    build:
+      context: .
+      dockerfile: evaluation/Dockerfile
+    profiles: [harness]  # runs only when you call it
+    environment:
+      PGHOST: truth-db
+      PGUSER: harness
+      PGPASSWORD: ${TRUTH_DB_PASSWORD}
+      PGDATABASE: truth
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - ./runtime:/app/runtime
+    depends_on:
+      truth-db:
+        condition: service_healthy
+    networks: [default, private]
+
+networks:
+  default:
+  private:
+
 volumes:
   pgdata:
   lokidata:
   promdata:
   tempodata:
   controldata:
+  truthdata:
