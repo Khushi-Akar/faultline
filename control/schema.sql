@@ -22,3 +22,18 @@ CREATE TABLE IF NOT EXISTS changes (
     new_value text NOT NULL,
     time timestamptz NOT NULL DEFAULT now()
 );
+
+CREATE TABLE IF NOT EXISTS reports (
+    id serial PRIMARY KEY,
+    incident_id integer NOT NULL REFERENCES incidents (id),
+    version integer NOT NULL DEFAULT 1,
+    verdict text NOT NULL,
+    service text,
+    cause text NOT NULL,
+    claims jsonb NOT NULL,
+    action text NOT NULL,
+    target text NOT NULL,
+    model text NOT NULL,
+    tokens integer NOT NULL,
+    created_at timestamptz NOT NULL DEFAULT now()
+);

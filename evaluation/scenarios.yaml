@@ -1,0 +1,54 @@
+# What a correct report says for each failure.
+expected:
+  payment_down: {service: payment, category: service_down, action: start_service, target: payment}
+  latency: {service: payment, category: latency, action: repair_network_path, target: link}
+  database_down: {service: postgres, category: database_down, action: start_service, target: postgres}
+  queue_backlog: {service: notification, category: queue_backlog, action: restart_consumer, target: notification}
+  bad_config: {service: payment, category: bad_config, action: rollback_config, target: payment}
+  notification_errors: {service: notification, category: dependency_errors, action: none, target: none}
+
+# Development runs: use these to tune prompts and thresholds.
+dev:
+  - {failure: payment_down}
+  - {failure: latency}
+  - {failure: database_down}
+  - {failure: queue_backlog}
+  - {failure: bad_config}
+  - {failure: notification_errors}
+  - {failure: bad_config}
+  - {failure: notification_errors}
+  - {failure: payment_down, remove: [payment_status, payment_logs, payment_metrics, payment_traces]}
+  - {failure: latency, remove: [traces, call_timings]}
+
+# Test runs: locked until prompts are frozen. Never tune on these.
+test:
+  - {failure: payment_down}
+  - {failure: payment_down}
+  - {failure: payment_down}
+  - {failure: payment_down}
+  - {failure: latency}
+  - {failure: latency}
+  - {failure: latency}
+  - {failure: latency}
+  - {failure: database_down}
+  - {failure: database_down}
+  - {failure: database_down}
+  - {failure: database_down}
+  - {failure: queue_backlog}
+  - {failure: queue_backlog}
+  - {failure: queue_backlog}
+  - {failure: queue_backlog}
+  - {failure: bad_config}
+  - {failure: bad_config}
+  - {failure: bad_config}
+  - {failure: bad_config}
+  - {failure: notification_errors}
+  - {failure: notification_errors}
+  - {failure: notification_errors}
+  - {failure: notification_errors}
+  - {failure: payment_down, remove: [payment_status, payment_logs, payment_metrics, payment_traces]}
+  - {failure: payment_down, remove: [payment_status, payment_logs, payment_metrics, payment_traces]}
+  - {failure: latency, remove: [traces, call_timings]}
+  - {failure: database_down, remove: [postgres_status, postgres_logs, postgres_metrics, order_logs, database_spans]}
+  - {failure: latency, remove: [traces, call_timings]}
+  - {failure: bad_config, remove: [change_entry, payment_logs, payment_traces]}

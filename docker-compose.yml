@@ -197,10 +197,11 @@ services:
       retries: 10
     networks: [private]
 
-  injector:
+  injector: &harness
     build:
       context: .
       dockerfile: evaluation/Dockerfile
+    image: faultline-harness
     profiles: [harness]  # runs only when you call it
     environment:
       PGHOST: truth-db
@@ -210,10 +211,19 @@ services:
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock
       - ./runtime:/app/runtime
+      - ./evaluation:/app/evaluation
     depends_on:
       truth-db:
         condition: service_healthy
     networks: [default, private]
+
+  runner:
+    <<: *harness
+    entrypoint: ["python", "-m", "evaluation.runner"]
+
+  scorer:
+    <<: *harness
+    entrypoint: ["python", "-m", "evaluation.scorer"]
 
 networks:
   default:

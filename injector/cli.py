@@ -6,6 +6,15 @@ from injector.failures import FAILURES
 from injector.reset import reset
 
 
+def inject(name):
+    if truth.active():
+        raise RuntimeError("a failure is already active; run reset first")
+    function, service, category = FAILURES[name]
+    changes.add_distractors()
+    function()
+    return truth.start(name, service, category)
+
+
 def main():
     parser = argparse.ArgumentParser(prog="injector")
     commands = parser.add_subparsers(dest="command", required=True)
@@ -21,12 +30,10 @@ def main():
         reset()
         print("system reset and healthy")
     else:
-        if truth.active():
-            sys.exit("a failure is already active; run reset first")
-        function, service, category = FAILURES[args.failure]
-        changes.add_distractors()
-        function()
-        run_id = truth.start(args.failure, service, category)
+        try:
+            run_id = inject(args.failure)
+        except RuntimeError as error:
+            sys.exit(str(error))
         print(f"run {run_id}: injected {args.failure}")
 
 
