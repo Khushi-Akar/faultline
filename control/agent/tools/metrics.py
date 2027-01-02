@@ -12,7 +12,10 @@ def query_metrics(snapshot, metric, service=None, last_seconds=None):
             continue
         values = [v for _, v in points]
         step = max(1, len(points) // 8)
-        rows.append({"service": series["service"], "first": values[0], "last": values[-1],
+        row = {"service": series["service"], "first": values[0], "last": values[-1],
                      "min": min(values), "max": max(values),
-                     "samples": [[clock(t), v] for t, v in points[::step]]})
+                     "samples": [[clock(t), v] for t, v in points[::step]]}
+        if snapshot["window"][1] - points[-1][0] > 30:
+            row["no_data_since"] = clock(points[-1][0])
+        rows.append(row)
     return {"metric": metric, "series": rows} if rows else {"metric": metric, "note": "no data"}

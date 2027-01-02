@@ -225,8 +225,9 @@ services:
     <<: *harness
     entrypoint: ["python", "-m", "evaluation.scorer"]
 
-  agent:  # read-only towards the shop: no Docker socket, no access to truth-db
+  agent: &agent  # read-only towards the shop: no Docker socket, no access to truth-db
     build: ./control
+    image: faultline-agent
     command: ["python", "-m", "agent.show"]
     profiles: [tools]
     environment:
@@ -234,9 +235,15 @@ services:
       PGUSER: faultline
       PGPASSWORD: ${CONTROL_DB_PASSWORD}
       PGDATABASE: faultline
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      MODEL: ${MODEL:-gemini-3.5-flash-lite}
     depends_on:
       control-db:
         condition: service_healthy
+
+  worker:  # investigates every new incident; start it only when you want to spend model requests
+    <<: *agent
+    command: ["python", "-u", "-m", "agent.worker", "--watch"]
 
 networks:
   default:
